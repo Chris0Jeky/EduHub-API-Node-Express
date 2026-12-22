@@ -1102,3 +1102,6 @@ express-app/node_modules/whatwg-url/webidl2js-wrapper.js
 !.elasticbeanstalk/*.cfg.yml
 !.elasticbeanstalk/*.global.yml
 test1.js
+
+# Local settings, never committed
+.env
