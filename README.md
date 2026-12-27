@@ -80,6 +80,8 @@ CST3144-Coursework-FullstackDev-BackEnd/
 - `PUT /api/lessons/:id` - Update lesson
 - `GET /api/lessons/stats/overview` - Lesson statistics
 
+The lesson overview and per-topic seat totals use `spaces` when present and the legacy `space` field otherwise, just like the catalogue. A modern zero is not replaced by a stale legacy value.
+
 ### Orders
 - `POST /api/orders` - Create order
 - `GET /api/orders` - List orders
