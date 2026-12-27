@@ -53,6 +53,7 @@ function matches(document, filter) {
         if (value && typeof value === 'object') {
             return Object.entries(value).every(([operator, bound]) => {
                 if (operator === '$gte') return document[field] >= bound;
+                if (operator === '$exists') return (document[field] !== undefined) === bound;
                 if (operator === '$lte') return document[field] <= bound;
                 throw new Error(`Unsupported operator: ${operator}`);
             });

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { api } = require('./helpers');
+const { api, listingCollection } = require('./helpers');
 
 // Evaluate only the scalar operators used in the captured group accumulators.
 // This checks the actual expressions sent by the route, not MongoDB itself.
@@ -39,4 +39,17 @@ test('overview and per-topic seat accumulators match mixed-version lesson detail
     assert.deepEqual(contributions(groups[0].totalSpaces.$sum), [5, 2, 0, 0, 0]);
     assert.deepEqual(contributions(groups[0].lessonsWithSpaces.$sum), [1, 1, 0, 0, 0]);
     assert.deepEqual(contributions(groups[1].totalSpaces.$sum), [5, 2, 0, 0, 0]);
+});
+
+test('minSpaces does not match a full lesson through its stale legacy field', async t => {
+    const lessons = listingCollection([
+        { _id: 'full', topic: 'Art', spaces: 0, space: 9 },
+        { _id: 'legacy', topic: 'Art', space: 5 },
+        { _id: 'modern', topic: 'Art', spaces: 5 }
+    ]);
+    const request = await api(t, { lessons });
+    const response = await request('/api/lessons?minSpaces=1');
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.data.lessons.map(row => row._id), ['legacy', 'modern']);
+    assert.equal(response.body.data.pagination.total, 2);
 });

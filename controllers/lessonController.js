@@ -35,11 +35,11 @@ async function getAllLessons(req, res) {
         if (maxPrice) filter.price.$lte = parseFloat(maxPrice);
     }
 
-    // Available spaces filter (handle both 'spaces' and 'space' fields)
+    // Available spaces filter: the legacy 'space' field counts only when 'spaces' is absent
     if (minSpaces) {
         filter.$and = [{ $or: [
             { spaces: { $gte: parseInt(minSpaces) } },
-            { space: { $gte: parseInt(minSpaces) } }
+            { spaces: { $exists: false }, space: { $gte: parseInt(minSpaces) } }
         ] }];
     }
 

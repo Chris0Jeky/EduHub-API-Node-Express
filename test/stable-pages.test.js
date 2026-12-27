@@ -20,3 +20,16 @@ test('unchanged lesson catalogue has stable pages even when primary sort keys ti
         assert.deepEqual(ids, expected);
     }
 });
+
+test('unchanged orders have stable pages when the sort key ties', async t => {
+    const rows = ['b', 'a', 'c', 'd'].map(_id => ({ _id, createdAt: 1 }));
+    const request = await api(t, { orders: listingCollection(rows) });
+    const ids = [];
+    for (const page of [1, 2]) {
+        const response = await request(`/api/orders?limit=2&page=${page}`);
+        assert.equal(response.status, 200);
+        ids.push(...response.body.data.orders.map(row => row._id));
+        rows.reverse();
+    }
+    assert.deepEqual(ids, ['d', 'c', 'b', 'a']);
+});
