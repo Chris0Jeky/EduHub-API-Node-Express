@@ -53,6 +53,7 @@ function matches(document, filter) {
         if (value && typeof value === 'object') {
             return Object.entries(value).every(([operator, bound]) => {
                 if (operator === '$gte') return document[field] >= bound;
+                if (operator === '$exists') return (document[field] !== undefined) === bound;
                 if (operator === '$lte') return document[field] <= bound;
                 throw new Error(`Unsupported operator: ${operator}`);
             });
@@ -77,9 +78,15 @@ function listingCollection(documents) {
                 skip(skip) { call.skip = skip; return this; },
                 limit(limit) { call.limit = limit; return this; },
                 async toArray() {
-                    const [field, direction] = Object.entries(call.sort)[0];
+                    const fields = Object.entries(call.sort);
                     const results = documents.filter(document => matches(document, filter))
-                        .sort((a, b) => (a[field] > b[field] ? 1 : a[field] < b[field] ? -1 : 0) * direction)
+                        .sort((a, b) => {
+                            for (const [field, direction] of fields) {
+                                if (a[field] > b[field]) return direction;
+                                if (a[field] < b[field]) return -direction;
+                            }
+                            return 0;
+                        })
                         .slice(call.skip);
                     return call.limit === 0 ? results : results.slice(0, call.limit);
                 }

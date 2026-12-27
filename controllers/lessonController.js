@@ -35,11 +35,11 @@ async function getAllLessons(req, res) {
         if (maxPrice) filter.price.$lte = parseFloat(maxPrice);
     }
 
-    // Available spaces filter (handle both 'spaces' and 'space' fields)
+    // Available spaces filter: the legacy 'space' field counts only when 'spaces' is absent
     if (minSpaces) {
         filter.$and = [{ $or: [
             { spaces: { $gte: parseInt(minSpaces) } },
-            { space: { $gte: parseInt(minSpaces) } }
+            { spaces: { $exists: false }, space: { $gte: parseInt(minSpaces) } }
         ] }];
     }
 
@@ -54,9 +54,8 @@ async function getAllLessons(req, res) {
     }
 
     // Sorting
-    const sortOptions = {
-        [sortBy]: order === 'desc' ? -1 : 1
-    };
+    const direction = order === 'desc' ? -1 : 1;
+    const sortOptions = { [sortBy]: direction, _id: direction };
 
     // Pagination
     const skip = (parseInt(page) - 1) * parseInt(limit);
@@ -194,18 +193,23 @@ async function getLessonStats(req, res) {
     const db = req.app.locals.db;
     const lessonsCollection = getLessonsCollection(db);
 
+    // Match list/detail precedence: a present modern field wins, even if zero or null.
+    const availableSpaces = {
+        $cond: [{ $eq: [{ $type: '$spaces' }, 'missing'] }, '$space', '$spaces']
+    };
+
     try {
         const stats = await lessonsCollection.aggregate([
             {
                 $group: {
                     _id: null,
                     totalLessons: { $sum: 1 },
-                    totalSpaces: { $sum: '$spaces' },
+                    totalSpaces: { $sum: availableSpaces },
                     avgPrice: { $avg: '$price' },
                     minPrice: { $min: '$price' },
                     maxPrice: { $max: '$price' },
                     lessonsWithSpaces: {
-                        $sum: { $cond: [{ $gt: ['$spaces', 0] }, 1, 0] }
+                        $sum: { $cond: [{ $gt: [availableSpaces, 0] }, 1, 0] }
                     }
                 }
             },
@@ -237,7 +241,7 @@ async function getLessonStats(req, res) {
                 $group: {
                     _id: '$topic',
                     count: { $sum: 1 },
-                    totalSpaces: { $sum: '$spaces' },
+                    totalSpaces: { $sum: availableSpaces },
                     avgPrice: { $avg: '$price' }
                 }
             },
