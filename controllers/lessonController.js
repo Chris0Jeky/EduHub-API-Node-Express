@@ -194,18 +194,23 @@ async function getLessonStats(req, res) {
     const db = req.app.locals.db;
     const lessonsCollection = getLessonsCollection(db);
 
+    // Match list/detail precedence: a present modern field wins, even if zero or null.
+    const availableSpaces = {
+        $cond: [{ $eq: [{ $type: '$spaces' }, 'missing'] }, '$space', '$spaces']
+    };
+
     try {
         const stats = await lessonsCollection.aggregate([
             {
                 $group: {
                     _id: null,
                     totalLessons: { $sum: 1 },
-                    totalSpaces: { $sum: '$spaces' },
+                    totalSpaces: { $sum: availableSpaces },
                     avgPrice: { $avg: '$price' },
                     minPrice: { $min: '$price' },
                     maxPrice: { $max: '$price' },
                     lessonsWithSpaces: {
-                        $sum: { $cond: [{ $gt: ['$spaces', 0] }, 1, 0] }
+                        $sum: { $cond: [{ $gt: [availableSpaces, 0] }, 1, 0] }
                     }
                 }
             },
@@ -237,7 +242,7 @@ async function getLessonStats(req, res) {
                 $group: {
                     _id: '$topic',
                     count: { $sum: 1 },
-                    totalSpaces: { $sum: '$spaces' },
+                    totalSpaces: { $sum: availableSpaces },
                     avgPrice: { $avg: '$price' }
                 }
             },
