@@ -96,6 +96,8 @@ CST3144-Coursework-FullstackDev-BackEnd/
 (default 1) and `limit` (default 20, maximum 100). The pagination offset
 `(page - 1) * limit` must not exceed 10,000. Invalid or structured pagination parameters return HTTP 400. Both count and find queries use `maxTimeMS: 1000`.
 
+For an unchanged lesson catalogue, tied sort values are ordered by lesson ID in the same direction. This keeps equal-price or same-topic lessons from moving between pages. Offset pagination is not a snapshot across concurrent catalogue changes.
+
 Lesson `search` accepts at most 200 characters and matches case-insensitive
 literal text in topic, location and description. Leading and trailing whitespace
 is trimmed. Search combines with the other filters, including `minSpaces`.

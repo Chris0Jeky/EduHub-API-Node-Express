@@ -54,9 +54,8 @@ async function getAllLessons(req, res) {
     }
 
     // Sorting
-    const sortOptions = {
-        [sortBy]: order === 'desc' ? -1 : 1
-    };
+    const direction = order === 'desc' ? -1 : 1;
+    const sortOptions = { [sortBy]: direction, _id: direction };
 
     // Pagination
     const skip = (parseInt(page) - 1) * parseInt(limit);
